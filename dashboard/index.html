@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projet 14 — Système IoT de Prévention d'Incendie</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Système IoT de Prévention d'Incendie Domestique</h1>
+      <p class="subtitle">Projet 14 — ESP32 (MQTT) &bull; Raspberry Pi &bull; IA Classification &bull; Firebase</p>
+    </div>
+    <div class="badges">
+      <span id="badge-mqtt" class="pill pill-muted">MQTT: --</span>
+      <span id="badge-db" class="pill pill-muted">BD: --</span>
+      <span id="badge-alert" class="pill pill-normal">NORMAL</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <article class="card kpi">
+        <span class="label">Température (DHT22)</span>
+        <strong id="kpi-temp" class="value">-- °C</strong>
+        <span id="kpi-zone" class="hint">Zone: --</span>
+      </article>
+      <article class="card kpi">
+        <span class="label">Humidité (DHT22)</span>
+        <strong id="kpi-hum" class="value">-- %</strong>
+        <span class="hint">Ambiante</span>
+      </article>
+      <article class="card kpi">
+        <span class="label">Fumée / Gaz (MQ2)</span>
+        <strong id="kpi-smoke" class="value">-- ppm</strong>
+        <span class="hint">Seuil pré-alerte: 220 ppm</span>
+      </article>
+      <article class="card kpi">
+        <span class="label">Analyse IA & Actionneur</span>
+        <strong id="kpi-ai" class="value">--</strong>
+        <span id="kpi-pump" class="hint">Pompe: OFF | Buzzer: OFF</span>
+      </article>
+    </section>
+
+    <!-- Charts + Thermal Map -->
+    <section class="main-grid">
+      <article class="card">
+        <div class="card-header">
+          <h2>Mesures en Temps Réel</h2>
+          <span class="hint" id="last-reason">En attente de données...</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Carte Thermique des Zones</h2>
+          <span class="hint">Vert = Sûr &bull; Jaune = Fumée &bull; Rouge = Incendie</span>
+        </div>
+        <div id="thermal-map" class="thermal-grid"></div>
+      </article>
+    </section>
+
+    <!-- Controls + Scenario Tester -->
+    <section class="main-grid">
+      <article class="card">
+        <div class="card-header">
+          <h2>Contrôle & Micro-Extinction</h2>
+          <span id="mode-badge" class="pill pill-muted">Mode: AUTO</span>
+        </div>
+        <div class="control-group">
+          <span class="label">Méthode de contrôle (3 modes)</span>
+          <div class="btn-row">
+            <button class="btn" data-mode="AUTO" onclick="setControlMode('AUTO')">Auto (Seuils + IA)</button>
+            <button class="btn" data-mode="MANUAL" onclick="setControlMode('MANUAL')">Manuelle</button>
+            <button class="btn btn-warn" data-mode="EMERGENCY" onclick="setControlMode('EMERGENCY')">Urgence</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="label">Commande Pompe / Servomoteur d'extinction</span>
+          <div class="btn-row">
+            <button class="btn btn-danger" onclick="setPump(true)">Activer Extinction (ON)</button>
+            <button class="btn btn-success" onclick="setPump(false)">Couper Extinction (OFF)</button>
+            <button class="btn btn-outline" onclick="acknowledgeAlert()">Acquitter Alerte (Reset)</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>Test des Scénarios (Simulation)</h2>
+          <span class="hint">Injecte une mesure vers la Raspberry Pi</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="sendScenario(23.5, 50, 60)">Scénario 1 : Normal</button>
+          <button class="btn btn-warn" onclick="sendScenario(31.0, 38, 285)">Scénario 2 : Fumée seule</button>
+          <button class="btn btn-danger" onclick="sendScenario(56.0, 20, 540)">Scénario 3 : Incendie critique</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Alerts History Table -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Historique des Alertes (Firebase)</h2>
+        <span class="hint" id="alerts-count">0 événement</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Horodatage</th>
+              <th>Zone</th>
+              <th>Niveau</th>
+              <th>Temp.</th>
+              <th>Fumée</th>
+              <th>Détail</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr><td colspan="7" class="empty">Aucune alerte enregistrée.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
